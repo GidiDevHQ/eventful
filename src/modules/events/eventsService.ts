@@ -4,7 +4,6 @@ import { cached, invalidateByPrefix } from "../../utils/cache";
 import { slugify } from "@/utils/slugify";
 import { env } from "@/config/env";
 import { CreateEventInput, UpdateEventInput } from "./eventsSchema";
-import { promise } from "zod";
 
 const EVENT_LIST_TTL = 60;
 const EVENT_DETAIL_TTL = 120;
@@ -18,10 +17,14 @@ function stripUndefined<T extends Record<string, unknown>>(value: T): Partial<T>
 
 export async function createEvent(creatorId: string, input: CreateEventInput) {
     const { capacity, ...rest } = input;
+    const coordinates = input.latitude !== undefined && input.longitude !== undefined
+        ? { latitude: input.latitude, longitude: input.longitude }
+        : {};
 
     // Prisma's model field is named Capacity, while the API payload uses capacity.
     const data = stripUndefined({
         ...rest,
+        ...coordinates,
         slug: slugify(input.title),
         startsAt: new Date(input.startsAt),
         endsAt: new Date(input.endsAt),
@@ -45,9 +48,16 @@ export async function updateEvent(creatorId: string, eventId: string, input: Upd
     if (event.creatorId !== creatorId) throw new AppError("Not your event", 403);
 
     const { capacity, ...rest } = input;
+    const hasCoordinateInput = input.latitude !== undefined || input.longitude !== undefined;
+    const coordinates = hasCoordinateInput
+        ? { latitude: input.latitude, longitude: input.longitude }
+        : input.venue !== undefined
+            ? { latitude: null, longitude: null }
+            : {};
 
     const data = stripUndefined({
         ...rest,
+        ...coordinates,
         ...(capacity !== undefined ? { Capacity: capacity } : {}),
         ...(input.startsAt ? { startsAt: new Date(input.startsAt) } : {}),
         ...(input.endsAt ? { endsAt: new Date(input.endsAt) } : {}),

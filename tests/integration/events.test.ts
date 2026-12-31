@@ -46,6 +46,8 @@ describe("Events endpoints", () => {
         title: "Integration Test Concert",
         description: "A concert created purely for automated testing purposes.",
         venue: "Test Venue",
+        latitude: 6.5244,
+        longitude: 3.3792,
         price: 100000,
         startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 3 * 60 * 60 * 1000).toISOString(),

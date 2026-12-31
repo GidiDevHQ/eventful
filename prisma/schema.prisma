@@ -56,6 +56,8 @@ model Event {
   category      String
   venue         String
   coverImageUrl String?
+  latitude      Float?
+  longitude     Float?
 
   price Int
 

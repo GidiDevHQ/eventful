@@ -23,6 +23,9 @@ export const createEventSchema = z
         .string({ error: "Venue location is required" })
         .min(2, "Venue must be at least 2 characters long"),
 
+      latitude: z.number().min(-90).max(90).nullable().optional(),
+      longitude: z.number().min(-180).max(180).nullable().optional(),
+
       coverImageUrl: z.url("Cover image must be a valid URL string").optional(),
 
       price: z
@@ -47,6 +50,24 @@ export const createEventSchema = z
       defaultReminderOffsets: z.array(z.number().int().positive()).optional(),
     }),
   })
+  .refine(
+    (data) => (data.body.latitude === undefined) === (data.body.longitude === undefined),
+    {
+      message: "latitude and longitude must be provided together",
+      path: ["body", "latitude"],
+    }
+  )
+  .refine(
+    (data) => data.body.latitude === null
+      ? data.body.longitude === null
+      : data.body.longitude === null
+        ? false
+        : true,
+    {
+      message: "latitude and longitude must both be numbers or both be null",
+      path: ["body", "latitude"],
+    }
+  )
   .refine((data) => new Date(data.body.endsAt) > new Date(data.body.startsAt), {
     message: "Event end time (endsAt) must occur after the start time (startsAt)",
     path: ["body", "endsAt"],
@@ -56,6 +77,8 @@ const rawUpdateBodySchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters long").max(150, "Title cannot exceed 150 characters").optional(),
   description: z.string().min(10, "Description must be at least 10 characters long").optional(),
   venue: z.string().min(2, "Venue must be at least 2 characters long").optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
   coverImageUrl: z.string().url("Cover image must be a valid URL string").optional(),
   price: z.number().int("Price must be a whole number in Kobo/Cents").nonnegative("Ticket price cannot be negative").optional(),
   capacity: z.number().int("Capacity must be a whole integer number").positive("Event capacity must be at least 1 person").optional(),
@@ -90,7 +113,25 @@ export const updateEventSchema = z
       message: "Event end time (endsAt) must occur after the start time (startsAt)",
       path: ["body", "endsAt"],
     }
-  );
+  )
+  .refine(
+    (data) => (data.body.latitude === undefined) === (data.body.longitude === undefined),
+    {
+      message: "latitude and longitude must be provided together",
+      path: ["body", "latitude"],
+    }
+  )
+  .refine(
+    (data) => data.body.latitude === null
+      ? data.body.longitude === null
+      : data.body.longitude === null
+        ? false
+        : true,
+    {
+      message: "latitude and longitude must both be numbers or both be null",
+      path: ["body", "latitude"],
+    }
+  )
 
 export const eventIdParamSchema = z.object({
   params: z.object({

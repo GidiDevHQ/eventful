@@ -25,6 +25,7 @@ A full-stack ticketing platform API built for AltSchool Africa's 3rd semester ex
 | QR Code Generation | Generated automatically once ticket payment is confirmed; verified via `POST /tickets/verify` (creator-only scan endpoint) |
 | Shareability | Pre-built social share links (WhatsApp, Twitter, Facebook, Telegram, LinkedIn) per event |
 | Notifications | BullMQ delayed jobs — creators set default reminder offsets per event, eventees can add their own custom offsets on top |
+| Event Navigation | Events store optional exact latitude/longitude supplied by a creator's map pin |
 | Analytics | Creator-wide overview + per-event stats (tickets sold, scanned, revenue), cached and invalidated on write |
 | Payment | Paystack transaction initialize + signature-verified webhook |
 
@@ -84,6 +85,7 @@ REDIS_URL="redis://localhost:6379"
 JWT_ACCESS_SECRET="<any long random string>"
 JWT_REFRESH_SECRET="<a different long random string>"
 PAYSTACK_SECRET_KEY="sk_test_..."
+
 ```
 
 ### 5. Run database migrations
@@ -116,6 +118,24 @@ http://localhost:4000/api-docs
 ```
 
 Every endpoint can be tested directly from this page — click **Authorize**, paste a JWT access token (obtained from `/api/v1/auth/login` or `/api/v1/auth/signup`), and use **Try it out** on any route.
+
+## Event Navigation Backend
+
+The API supports navigation-only event directions without tracking or storing an eventee's live location.
+
+- New events accept optional exact `latitude` and `longitude`.
+- Coordinates are intended to come from a creator dropping or moving a pin on a map.
+- The backend never geocodes venue text automatically.
+- When coordinates are supplied, they are stored exactly.
+- A creator can omit coordinates when creating an event; the event has no navigation pin until one is added.
+- `latitude` and `longitude` must be supplied together.
+- Existing events have nullable coordinates, so they remain valid after migration.
+- Event create/update/list/detail responses expose `latitude` and `longitude`.
+- Updating a venue without a new coordinate pair clears the old pin, preventing a stale destination.
+- Supplying both coordinates as `null` clears the event pin.
+- The eventee's browser location is intentionally not sent to or stored by the backend.
+
+For the recommended navigation frontend, show the event coordinates on a map and add a "Get directions" button that opens the user's Google Maps or Apple Maps app. The eventee's current location should remain in the browser/device and should not reach the API. Full in-app turn-by-turn navigation, continuous tracking, ETA alerts, and "leave now" reminders are intentionally not part of this backend design. A frontend is not currently included in this repository.
 
 ## Testing Webhooks Locally
 
@@ -165,7 +185,7 @@ src/
 ├── middleware/             # auth, rate limiting, validation, error handling
 ├── modules/
 │   ├── auth/               # signup, login, refresh
-│   ├── events/              # CRUD, listings, share links
+│   ├── events/              # CRUD, listings, share links, exact venue coordinates
 │   ├── tickets/              # apply/buy, QR verification
 │   ├── payments/              # Paystack integration
 │   ├── reminders/              # BullMQ-backed reminder scheduling
